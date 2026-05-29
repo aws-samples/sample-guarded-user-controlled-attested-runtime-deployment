@@ -1,0 +1,41 @@
+FROM golang:1.24-bookworm as build-stage
+
+# RUN apk add --no-cache tpm2-tss tpm2-tss-esys
+
+# RUN groupmod -g 600 tss && useradd -u 59 -G tss -D user
+# RUN chmod 1777 /tmp
+
+WORKDIR /app
+
+COPY go.mod go.sum ./
+RUN go mod download
+
+COPY . .
+RUN CGO_ENABLED=0 go build -o /main ./cmd/main.go
+# COPY nitro-tpm-attest /usr/bin/
+
+# USER user
+
+# EXPOSE 8000
+
+# CMD ["./main"]
+
+# FROM golang:1.24-alpine as runner
+# RUN apk add --no-cache tpm2-tss tpm2-tss-esys
+FROM debian:bookworm-slim as runner
+RUN apt-get update && apt-get install -y libtss2-esys-3.0.2-0 libtss2-tctildr0 && rm -rf /var/lib/apt/lists/*
+# RUN addgroup -g 600 tss && adduser -u 59 -G tss -D user
+# RUN chmod 1777 /tmp
+RUN groupmod -g 814 tss
+RUN useradd -m -g tss user
+RUN chmod 1777 /tmp
+
+WORKDIR /app
+COPY --from=build-stage /main /app/
+COPY --from=build-stage /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/
+COPY aws_nitro_root.pem /app/
+COPY nitro-tpm-attest /usr/bin/
+
+EXPOSE 8000
+USER user
+CMD ["./main"]

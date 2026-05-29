@@ -1,0 +1,18 @@
+# Custom Falco rules to suppress false positives
+
+- macro: user_known_read_sensitive_files_activities
+  override:
+    condition: append
+  condition: or (proc.name = "systemd-userwor" and proc.pname = "systemd-userdbd")
+
+- rule: Shell spawned anywhere
+  desc: Detect any shell spawn on host or container
+  condition: >
+    spawned_process
+    and proc.name in (sh, bash, ash, zsh, csh, ksh, dash)
+  output: >
+    Shell spawned | container_id=%container.id container_name=%container.name
+    user=%user.name user_uid=%user.uid cmd=%proc.cmdline
+    parent=%proc.pname parent_exe=%proc.pexepath exe=%proc.exepath
+  priority: WARNING
+  tags: [host, container, shell, mitre_execution]

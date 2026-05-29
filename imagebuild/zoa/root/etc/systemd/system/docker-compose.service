@@ -1,0 +1,16 @@
+[Unit]
+Description=App Start
+After=docker.service download-model.service
+Requires=docker.service 
+
+[Service]
+WorkingDirectory=/home/llm/
+TimeoutStartSec=0
+Restart=always
+User=llm
+ExecStartPre=-/usr/bin/docker compose down
+ExecStart=/usr/bin/docker compose up
+ExecStop=/usr/bin/docker compose down
+
+[Install]
+WantedBy=multi-user.target

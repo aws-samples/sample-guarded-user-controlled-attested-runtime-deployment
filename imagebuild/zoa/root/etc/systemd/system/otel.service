@@ -1,0 +1,14 @@
+[Unit]
+Description=Otel
+After=network.target
+Before=docker.service docker-tmpfs-mount.service mount-instance-store.service
+
+[Service]
+Type=simple
+ExecStart=/home/llm/start-otel.sh
+Restart=always
+User=root
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

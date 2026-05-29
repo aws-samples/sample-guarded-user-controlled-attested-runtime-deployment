@@ -1,0 +1,74 @@
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+go.work
+vendor/
+
+# Node / React
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnp
+.pnp.js
+dist/
+build/
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment
+.env
+*.pem
+*.key
+*.crt
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+my_code.zip
+push_code.sh
+# Docker
+.dockerignore
+
+# Build artifacts
+backend/backend
+frontend/build/
+*/*/*.raw
+imagebuild/download.sh
+imagebuild/run-instance.sh
+zoa.zip
+s3-mount.sh
+attetation_sample.sh
+controlplane/run_local.sh
+dockerbuilds/vllm/model_load.config
+**.raw**
+# dockerbuilds/vllm/upload-models.sh
+dockerbuilds/vllm/model
+dockerbuilds/vllm/models
+dockerbuilds/vllm/download-s3
+imagebuild/zoa/root/home/llm/otelcol_0.146.1_linux_amd64.rpm
+sample-guarded-user-controlled-attested-runtime-deployment/infra/cdk.context.json
+otel.rpm
+nitro-tpm-attest
+# OS
+Thumbs.db

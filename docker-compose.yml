@@ -1,0 +1,135 @@
+# version: '3.8'
+
+services:
+  vllm:
+    build:
+      context: dockerbuilds/vllm
+      dockerfile: Dockerfile
+    # image: vllm/vllm-openai:latest
+    # user: 1342:1342
+    image: vllm:code
+    read_only: true
+    # cap_add:
+    #  - SYS_ADMIN
+    devices: 
+     - /dev/tpm0:/dev/tpm0
+     - /dev/tpmrm0:/dev/tpmrm0
+    ports:
+      - "8000:8000"
+    # command: >
+    #   --host 0.0.0.0
+    #   --port 8000
+    #   --model ibm-granite/granite-4.0-h-350m
+    environment:
+      - MODEL_NAME=ibm-granite/granite-4.0-h-1b
+      - HF_TOKEN=${HF_TOKEN}
+      - DO_NOT_TRACK=1
+      # - HF_HUB_DISABLE_XET=TRUE
+      - HF_HUB_ENABLE_HF_TRANSFER=FALSE
+      - TRITON_CACHE_DIR=/cache/
+      # - TORCHINDUCTOR_COMPILE_THREADS=1
+      # - HF_XET_CACHE=/root/xet
+    volumes:
+      - vllm_cache:/root/xet
+      # - type: bind
+      #   source: /tmp/s3/.cache
+      #   target: /home/user/.cache/
+      #   bind:
+      #     propagation: shared
+      # - type: bind
+      #   source: /tmp/s3/.config
+      #   target: /home/user/.config/
+      # - type: bind
+      #   source: /tmp/s3/
+      #   target: /home/user/
+      #   bind:
+      #     propagation: shared
+    tmpfs:
+      -  /home/user/model/:noexec,nodev,uid=59,gid=600
+      -  /home/user/.cache/:noexec,nodev,uid=59,gid=600
+      -  /home/user/.config/:noexec,nodev,uid=59,gid=600
+      - /cache:mode=1777,exec,nodev
+      - /tmp:noexec,nodev
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+  # nvidia-dcgm-exporter:
+  #   image: nvcr.io/nvidia/k8s/dcgm-exporter:3.3.5-3.4.0-ubuntu22.04
+  #   ports:
+  #     - "9400:9400"
+  #   deploy:
+  #     resources:
+  #       reservations:
+  #         devices:
+  #           - driver: nvidia
+  #             count: all
+  #             capabilities: [gpu]
+  #   cap_add:
+  #     - SYS_ADMIN
+
+  # open-webui:
+  #   image: ghcr.io/open-webui/open-webui:main
+  #   ports:
+  #     - "3000:8080"
+  #   environment:
+  #     - OPENAI_API_BASE_URL=http://vllm:8000/v1
+  #     - OPENAI_API_KEY=dummy
+  #     - WEBUI_AUTH=false
+  #   volumes:
+  #     - open_webui_data:/app/backend/data
+  #   depends_on:
+  #     - vllm
+
+  backend:
+    build:
+     dockerfile: Dockerfile.slim
+     context: consumer/backend
+    image: code-backend:slim
+    ports:
+      - "8080:8080"
+    environment:
+      - VLLM_BASE_URL=http://vllm:8000
+    devices:
+      - /dev/tpm0:/dev/tpm0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, utility]
+    depends_on:
+      - vllm
+
+  frontend:
+    build:
+      context: consumer/frontend
+      dockerfile: Dockerfile
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+
+  # prometheus:
+  #   image: prom/prometheus:latest
+  #   ports:
+  #     - "9090:9090"
+  #   volumes:
+  #     - ./prometheus.yml:/etc/prometheus/prometheus.yml
+  #     - prometheus_data:/prometheus
+  #   command:
+  #     - '--config.file=/etc/prometheus/prometheus.yml'
+  #     - '--storage.tsdb.path=/prometheus'
+  #     - '--web.console.libraries=/etc/prometheus/console_libraries'
+  #     - '--web.console.templates=/etc/prometheus/consoles'
+  #   depends_on:
+  #     - vllm
+
+volumes:
+  vllm_cache:
+  prometheus_data:

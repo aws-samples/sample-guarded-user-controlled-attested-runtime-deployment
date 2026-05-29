@@ -1,0 +1,15 @@
+[Unit]
+Description=Download docker images from from S3
+After=network.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/s3-download.sh 
+User=llm
+RemainAfterExit=yes
+
+User=llm
+RemainAfterExit=no
+
+[Install]
+WantedBy=multi-user.target

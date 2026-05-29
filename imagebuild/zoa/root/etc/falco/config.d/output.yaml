@@ -1,0 +1,8 @@
+# Falco configuration overrides
+
+file_output:
+  enabled: true
+  keep_alive: false
+  filename: /var/log/falco/events.txt
+
+json_output: true

@@ -1,0 +1,12 @@
+[Unit]
+Description=Mount Instance Store
+After=local-fs.target
+Before=docker.service 
+
+[Service]
+Type=oneshot
+ExecStart=/home/llm/mount-instance-store.sh
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

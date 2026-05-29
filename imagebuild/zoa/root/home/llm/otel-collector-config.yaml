@@ -1,0 +1,144 @@
+receivers:
+  # Forward receiver equivalent to fluent-bit forward input
+  fluentforward:
+    endpoint: 0.0.0.0:24224
+
+  # Systemd journal receivers for various services
+  journald/download-model:
+    units:
+      - download-model.service
+    
+  journald/docker-tmpfs-mount:
+    units:
+      - docker-tmpfs-mount.service
+      
+  journald/mount-instance-store:
+    units:
+      - mount-instance-store.service
+      
+  journald/fluent-bit:
+    units:
+      - fluent-bit.service
+
+  journald/system:
+    units: []
+
+  # File receiver for Falco events
+  filelog/falco:
+    include:
+      - /var/log/falco/events.txt
+    start_at: beginning
+    poll_interval: 5s
+
+processors:
+  # Resource processor to add EC2 metadata
+  resourcedetection:
+    detectors: [ec2]
+    ec2:
+      resource_attributes:
+        cloud.account.id:
+          enabled: true
+        cloud.region:
+          enabled: true
+        host.id:
+          enabled: true
+        host.image.id:
+          enabled: true
+
+  # Transform processor for container name processing
+  transform:
+    log_statements:
+      - context: log
+        statements:
+          - replace_pattern(attributes["container_name"], "^/", "") where attributes["container_name"] != nil
+
+  # Batch processor for performance
+  batch:
+    timeout: 1s
+    send_batch_size: 1024
+
+exporters:
+  # CloudWatch Logs exporter for docker containers
+  awscloudwatchlogs/docker:
+    region: ${env:AWS_REGION}
+    role_arn: arn:aws:iam::${env:ACCOUNT_ID}:role/NitroTPM-Cloudwatch
+    log_group_name: /aws/ec2/companyA
+    log_stream_name: containers-${env:INSTANCE_ID}
+
+  # CloudWatch Logs exporter for download-model service
+  awscloudwatchlogs/download-model:
+    region: ${env:AWS_REGION}
+    role_arn: arn:aws:iam::${env:ACCOUNT_ID}:role/NitroTPM-Cloudwatch
+    log_group_name: /aws/ec2/companyA
+    log_stream_name: download-model-${env:INSTANCE_ID}
+
+  # CloudWatch Logs exporter for docker-tmpfs-mount service
+  awscloudwatchlogs/docker-tmpfs-mount:
+    region: ${env:AWS_REGION}
+    role_arn: arn:aws:iam::${env:ACCOUNT_ID}:role/NitroTPM-Cloudwatch
+    log_group_name: /aws/ec2/companyA
+    log_stream_name: docker-tmpfs-mount-${env:INSTANCE_ID}
+
+  # CloudWatch Logs exporter for mount-instance-store service
+  awscloudwatchlogs/mount-instance-store:
+    region: ${env:AWS_REGION}
+    role_arn: arn:aws:iam::${env:ACCOUNT_ID}:role/NitroTPM-Cloudwatch
+    log_group_name: /aws/ec2/companyA
+    log_stream_name: mount-instance-store-${env:INSTANCE_ID}
+
+  # CloudWatch Logs exporter for fluent-bit service
+  awscloudwatchlogs/fluent-bit:
+    region: ${env:AWS_REGION}
+    role_arn: arn:aws:iam::${env:ACCOUNT_ID}:role/NitroTPM-Cloudwatch
+    log_group_name: /aws/ec2/companyA
+    log_stream_name: fluent-bit-${env:INSTANCE_ID}
+
+  # CloudWatch Logs exporter for Falco events
+  awscloudwatchlogs/falco:
+    region: ${env:AWS_REGION}
+    role_arn: arn:aws:iam::${env:ACCOUNT_ID}:role/NitroTPM-Cloudwatch
+    log_group_name: /aws/ec2/companyA
+    log_stream_name: falco-${env:INSTANCE_ID}
+
+  awscloudwatchlogs/system:
+    region: ${env:AWS_REGION}
+    role_arn: arn:aws:iam::${env:ACCOUNT_ID}:role/NitroTPM-Cloudwatch
+    log_group_name: /aws/ec2/companyA
+    log_stream_name: system-${env:INSTANCE_ID}
+
+service:
+  pipelines:
+    logs/docker:
+      receivers: [fluentforward]
+      processors: [resourcedetection, transform, batch]
+      exporters: [awscloudwatchlogs/docker]
+      
+    logs/download-model:
+      receivers: [journald/download-model]
+      processors: [resourcedetection, batch]
+      exporters: [awscloudwatchlogs/download-model]
+      
+    logs/docker-tmpfs-mount:
+      receivers: [journald/docker-tmpfs-mount]
+      processors: [resourcedetection, batch]
+      exporters: [awscloudwatchlogs/docker-tmpfs-mount]
+      
+    logs/mount-instance-store:
+      receivers: [journald/mount-instance-store]
+      processors: [resourcedetection, batch]
+      exporters: [awscloudwatchlogs/mount-instance-store]
+      
+    logs/fluent-bit:
+      receivers: [journald/fluent-bit]
+      processors: [resourcedetection, batch]
+      exporters: [awscloudwatchlogs/fluent-bit]
+      
+    logs/falco:
+      receivers: [filelog/falco]
+      processors: [resourcedetection, batch]
+      exporters: [awscloudwatchlogs/falco]
+
+    logs/system:
+      receivers: [journald/system]
+      processors: [resourcedetection, batch]
+      exporters: [awscloudwatchlogs/system]

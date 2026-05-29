@@ -1,0 +1,81 @@
+# version: '3.8'
+
+services:
+  vllm:
+    image: vllm:code
+    read_only: true
+    restart: always
+    devices: 
+     - /dev/tpm0:/dev/tpm0
+     - /dev/tpmrm0:/dev/tpmrm0
+    ports:
+      - "8000:8000"
+    environment:
+      - HF_TOKEN=${HF_TOKEN}
+      - DO_NOT_TRACK=1
+      - HF_HUB_ENABLE_HF_TRANSFER=FALSE
+      - TRITON_CACHE_DIR=/cache/
+      - MODEL_NAME=granite-4.0-h-1b
+    # volumes:
+    #   - vllm_cache:/root/xet
+    tmpfs:
+      -  /home/user/model/:noexec,nodev,uid=59,gid=814
+      -  /home/user/.cache/:noexec,nodev,uid=59,gid=814
+      -  /home/user/.config/:noexec,nodev,uid=59,gid=814
+      - /cache:mode=1777,exec,nodev
+      - /tmp:noexec,nodev
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: localhost:24224
+        fluentd-async: "true"
+        tag: vllm
+
+  backend:
+    image: code-backend:slim
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      - VLLM_BASE_URL=http://vllm:8000
+    devices:
+      - /dev/tpm0:/dev/tpm0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu, utility]
+    depends_on:
+      - vllm
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: localhost:24224
+        fluentd-async: "true"
+        tag: backend
+
+  frontend:
+    image: code-frontend:latest
+    restart: always
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: localhost:24224
+        fluentd-async: "true"
+        tag: frontend
+# volumes:
+#   vllm_cache:
+
