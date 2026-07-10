@@ -1,12 +1,12 @@
 module vllm-downloader
 
-go 1.21
+go 1.25.0
 
 require (
 	github.com/aws/aws-sdk-go-v2/config v1.28.0
 	github.com/aws/aws-sdk-go-v2/service/kms v1.37.0
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.66.0
-	golang.org/x/crypto v0.28.0
+	golang.org/x/crypto v0.52.0
 )
 
 require (
@@ -26,5 +26,4 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.28.2 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.32.2 // indirect
 	github.com/aws/smithy-go v1.22.0 // indirect
-	go.mozilla.org/pkcs7 v0.9.0 // indirect
 )
